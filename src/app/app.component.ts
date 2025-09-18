@@ -1,7 +1,8 @@
-import { Component } from '@angular/core';
+// src/app/app.component.ts
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule, ReactiveFormsModule, FormBuilder, Validators, FormGroup } from '@angular/forms';
-import { Room } from './room.model';
+import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
+import { RoomService, Room } from './services/room.service';
 
 @Component({
   selector: 'app-root',
@@ -10,42 +11,40 @@ import { Room } from './room.model';
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss']
 })
-export class AppComponent {
+export class AppComponent implements OnInit {
   title = 'Hotel Room Booking';
 
-  rooms: Room[] = [
-    { id: '101', name: '101', type: 'Single', price: 120, availability: 'Available' },
-    { id: '102', name: '102', type: 'Double', price: 180, availability: 'Available' },
-    { id: '103', name: '103', type: 'Suite',  price: 280, availability: 'Booked'   },
-    { id: '201', name: '201', type: 'Single', price: 130, availability: 'Available' },
-    { id: '202', name: '202', type: 'Double', price: 190, availability: 'Booked'   },
-  ];
+  private fb = inject(FormBuilder);
+  private roomSvc = inject(RoomService);
+
+  rooms: Room[] = [];
+  loading = true;
+  errorMsg = '';
 
   filterType: 'All' | 'Single' | 'Double' | 'Suite' = 'All';
 
-  // Modal state
   showModal = false;
   selectedRoom: Room | null = null;
   submitted = false;
   toastMessage = '';
   toastVisible = false;
 
-  bookingForm!: FormGroup;
-
-  constructor(private fb: FormBuilder) {
-    this.bookingForm = this.fb.group({
+  bookingForm = this.fb.group({
     guestName: ['', [Validators.required, Validators.minLength(2)]],
     checkIn: ['', Validators.required],
     checkOut: ['', Validators.required],
   });
+
+  ngOnInit(): void {
+    this.roomSvc.getRooms().subscribe({
+      next: (rooms) => { this.rooms = rooms; this.loading = false; },
+      error: () => { this.errorMsg = 'Failed to load rooms'; this.loading = false; }
+    });
   }
-  
-  get f() { return this.bookingForm.controls; }
 
   get filteredRooms(): Room[] {
-    const base = this.rooms;
-    if (this.filterType === 'All') return base;
-    return base.filter(r => r.type === this.filterType);
+    if (this.filterType === 'All') return this.rooms;
+    return this.rooms.filter(r => r.type === this.filterType);
   }
 
   openModal(room: Room) {
@@ -53,22 +52,29 @@ export class AppComponent {
     this.selectedRoom = room;
     this.showModal = true;
     this.submitted = false;
-    this.bookingForm.reset(); // clear previous data
+    this.bookingForm.reset();
   }
 
-  closeModal() {
-    this.showModal = false;
-  }
+  closeModal() { this.showModal = false; }
 
   submitBooking() {
     this.submitted = true;
-    if (!this.bookingForm.valid || !this.selectedRoom) return;
+    if (!this.selectedRoom || this.bookingForm.invalid) return;
 
-    // Simulate booking (frontend state only)
+    // Optimistic update
+    const prev = this.selectedRoom.availability;
     this.selectedRoom.availability = 'Booked';
 
-    this.showModal = false;
-    this.showToast(`Room ${this.selectedRoom.name} booked successfully!`);
+    this.roomSvc.bookRoom(this.selectedRoom.id, { availability: 'Booked' })
+      .subscribe({
+        next: () => this.showToast(`Room ${this.selectedRoom?.name} booked successfully!`),
+        error: () => {
+          this.selectedRoom!.availability = prev;
+          this.showToast('Booking failed');
+        }
+      });
+
+    this.closeModal();
   }
 
   private showToast(msg: string) {
