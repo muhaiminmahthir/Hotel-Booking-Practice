@@ -39,6 +39,8 @@ export class AppComponent {
     checkOut: ['', Validators.required],
   });
   }
+  
+  get f() { return this.bookingForm.controls; }
 
   get filteredRooms(): Room[] {
     const base = this.rooms;

@@ -52,7 +52,7 @@
               <label class="form-label">Guest Name</label>
               <input class="form-control" formControlName="guestName" placeholder="e.g., Ali Bin Abu" />
               <div class="text-danger small mt-1"
-                   *ngIf="submitted && bookingForm.controls.guestName.invalid">
+                   *ngIf="submitted && bookingForm.controls['guestName']?.invalid">
                 Name is required (min 2 characters).
               </div>
             </div>
@@ -60,7 +60,7 @@
               <label class="form-label">Check-in Date</label>
               <input type="date" class="form-control" formControlName="checkIn" />
               <div class="text-danger small mt-1"
-                   *ngIf="submitted && bookingForm.controls.checkIn.invalid">
+                   *ngIf="submitted && bookingForm.controls['checkIn']?.invalid">
                 Check-in is required.
               </div>
             </div>
@@ -68,7 +68,7 @@
               <label class="form-label">Check-out Date</label>
               <input type="date" class="form-control" formControlName="checkOut" />
               <div class="text-danger small mt-1"
-                   *ngIf="submitted && bookingForm.controls.checkOut.invalid">
+                   *ngIf="submitted && bookingForm.controls['checkOut']?.invalid">
                 Check-out is required.
               </div>
             </div>
